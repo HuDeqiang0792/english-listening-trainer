@@ -1,0 +1,1102 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>英语听力训练器</title>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .app-container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 { font-size: 28px; margin-bottom: 10px; }
+        .header p { opacity: 0.9; font-size: 14px; }
+        
+        .controls-section {
+            padding: 20px 30px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #e9ecef;
+        }
+        
+        .input-area {
+            width: 100%;
+            min-height: 120px;
+            padding: 15px;
+            border: 2px solid #dee2e6;
+            border-radius: 10px;
+            font-size: 16px;
+            resize: vertical;
+            margin-bottom: 15px;
+            font-family: 'Georgia', serif;
+            line-height: 1.6;
+        }
+        
+        .input-area:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 15px;
+        }
+        
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+        .btn-primary:hover { background: #5568d3; transform: translateY(-1px); }
+        
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+        .btn-secondary:hover { background: #5a6268; }
+        
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+        .btn-success:hover { background: #218838; }
+        
+        .btn-warning {
+            background: #ffc107;
+            color: #212529;
+        }
+        
+        .btn-info {
+            background: #17a2b8;
+            color: white;
+        }
+        .btn-info:hover { background: #138496; }
+        
+        .settings {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+        
+        .setting-item {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        
+        .setting-item label {
+            font-size: 12px;
+            color: #6c757d;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+        
+        .setting-item select,
+        .setting-item input[type="range"] {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #dee2e6;
+            border-radius: 6px;
+        }
+        
+        .content-section {
+            padding: 30px;
+            max-height: 60vh;
+            overflow-y: auto;
+        }
+        
+        .sentence-list {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        
+        .sentence-item {
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 12px;
+            border-left: 4px solid #dee2e6;
+            transition: all 0.3s;
+            cursor: pointer;
+            position: relative;
+        }
+        
+        .sentence-item:hover {
+            background: #e9ecef;
+            transform: translateX(5px);
+        }
+        
+        .sentence-item.active {
+            background: #e7f3ff;
+            border-left-color: #667eea;
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.15);
+        }
+        
+        .sentence-item.playing {
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(102, 126, 234, 0.4); }
+            50% { box-shadow: 0 0 0 10px rgba(102, 126, 234, 0); }
+        }
+        
+        .sentence-text {
+            font-size: 18px;
+            line-height: 1.8;
+            color: #212529;
+            margin-bottom: 8px;
+            font-family: 'Georgia', serif;
+        }
+        
+        .sentence-phonetic {
+            font-size: 15px;
+            color: #e83e8c;
+            font-family: 'Segoe UI', 'Arial Unicode MS', sans-serif;
+            margin-bottom: 8px;
+            padding: 8px 12px;
+            background: #fff0f5;
+            border-radius: 6px;
+            border-left: 3px solid #e83e8c;
+            display: none;
+        }
+        
+        .sentence-item.show-phonetic .sentence-phonetic {
+            display: block;
+        }
+        
+        .sentence-phonetic .loading {
+            color: #6c757d;
+            font-style: italic;
+        }
+        
+        .sentence-phonetic .error {
+            color: #dc3545;
+            font-size: 12px;
+        }
+        
+        .sentence-translation {
+            font-size: 14px;
+            color: #6c757d;
+            display: none;
+        }
+        
+        .sentence-item.show-translation .sentence-translation {
+            display: block;
+        }
+        
+        .sentence-number {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            font-size: 12px;
+            color: #adb5bd;
+            font-weight: 600;
+        }
+        
+        .playback-controls {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: white;
+            padding: 20px;
+            box-shadow: 0 -4px 20px rgba(0,0,0,0.1);
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            align-items: center;
+            z-index: 1000;
+        }
+        
+        .control-btn {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            border: none;
+            background: #667eea;
+            color: white;
+            font-size: 20px;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .control-btn:hover {
+            transform: scale(1.1);
+            background: #5568d3;
+        }
+        
+        .control-btn.secondary {
+            width: 40px;
+            height: 40px;
+            background: #e9ecef;
+            color: #495057;
+            font-size: 16px;
+        }
+        
+        .control-btn.secondary:hover {
+            background: #dee2e6;
+        }
+        
+        .status-bar {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(0,0,0,0.8);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 30px;
+            font-size: 14px;
+            z-index: 1001;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .status-bar.speaking {
+            background: #28a745;
+        }
+        
+        .status-bar.loading {
+            background: #ffc107;
+            color: #212529;
+        }
+        
+        .loop-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 12px;
+            color: #667eea;
+            margin-top: 5px;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #6c757d;
+        }
+        
+        .empty-state-icon {
+            font-size: 48px;
+            margin-bottom: 20px;
+        }
+
+        .engine-info {
+            background: #e3f2fd;
+            border-left: 4px solid #2196f3;
+            padding: 12px 16px;
+            border-radius: 4px;
+            margin-bottom: 15px;
+            font-size: 14px;
+            color: #1565c0;
+        }
+
+        .engine-info.warning {
+            background: #fff3e0;
+            border-left-color: #ff9800;
+            color: #e65100;
+        }
+
+        .engine-info.success {
+            background: #e8f5e9;
+            border-left-color: #4caf50;
+            color: #2e7d32;
+        }
+
+        .phonetic-toggle {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 12px;
+            color: #e83e8c;
+            margin-top: 5px;
+            cursor: pointer;
+        }
+
+        .phonetic-toggle:hover {
+            text-decoration: underline;
+        }
+        
+        @media (max-width: 600px) {
+            .content-section { padding: 20px; }
+            .sentence-text { font-size: 16px; }
+            .sentence-phonetic { font-size: 13px; }
+            .playback-controls { padding: 15px; gap: 15px; }
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <div class="app-container">
+            <div class="header">
+                <h1>🎧 英语听力训练器</h1>
+                <p>基于高质量在线 TTS 的听力练习工具</p>
+            </div>
+            
+            <div class="controls-section">
+                <div class="engine-info" :class="engineStatusClass">
+                    {{ engineStatusText }}
+                </div>
+
+                <textarea 
+                    v-model="inputText" 
+                    class="input-area" 
+                    placeholder="请粘贴新概念英语文本（支持中英文对照，自动识别句子分割）...
+                    
+示例格式：
+Lesson 1 A Private Conversation
+Last week I went to the theatre.
+上星期我去看戏。"
+                ></textarea>
+                
+                <div class="btn-group">
+                    <button @click="importText" class="btn btn-primary">
+                        📥 导入文本
+                    </button>
+                    <button @click="clearText" class="btn btn-secondary">
+                        🗑️ 清空
+                    </button>
+                    <button @click="loadExample" class="btn btn-warning">
+                        📖 加载示例
+                    </button>
+                    <button @click="toggleTranslation" class="btn btn-success">
+                        {{ showTranslation ? '🙈' : '👁️' }} 译文
+                    </button>
+                    <button @click="togglePhonetic" class="btn btn-info" :disabled="sentences.length === 0">
+                        {{ showPhonetic ? '🔤' : '📝' }} 音标
+                    </button>
+                </div>
+                
+                <div class="settings">
+                    <div class="setting-item">
+                        <label>TTS 引擎</label>
+                        <select v-model="ttsEngine" @change="onTtsEngineChange">
+                            <option value="responsive">🌐 ResponsiveVoice (推荐 - 高质量)</option>
+                            <option value="browser">🔊 浏览器自带 TTS</option>
+                        </select>
+                    </div>
+                    <div class="setting-item" v-if="ttsEngine === 'responsive'">
+                        <label>语音角色</label>
+                        <select v-model="selectedVoice" @change="updateSpeechConfig">
+                            <option v-for="voice in responsiveVoices" :key="voice.value" :value="voice.value">
+                                {{ voice.label }}
+                            </option>
+                        </select>
+                    </div>
+                    <div class="setting-item" v-else>
+                        <label>语音 (Voice)</label>
+                        <select v-model="selectedVoice" @change="updateSpeechConfig">
+                            <option v-for="voice in browserVoices" :key="voice.name" :value="voice.name">
+                                {{ voice.name }} ({{ voice.lang }})
+                            </option>
+                        </select>
+                    </div>
+                    <div class="setting-item">
+                        <label>语速 (Rate)</label>
+                        <input type="range" v-model.number="rate" min="0.5" max="1.5" step="0.1" @change="updateSpeechConfig">
+                        <small>{{ rate }}x</small>
+                    </div>
+                    <div class="setting-item" v-if="ttsEngine === 'browser'">
+                        <label>音调 (Pitch)</label>
+                        <input type="range" v-model.number="pitch" min="0.5" max="2" step="0.1" @change="updateSpeechConfig">
+                        <small>{{ pitch }}</small>
+                    </div>
+                    <div class="setting-item">
+                        <label>循环模式</label>
+                        <select v-model="loopMode">
+                            <option value="none">不循环</option>
+                            <option value="single">单句循环</option>
+                            <option value="all">全文循环</option>
+                        </select>
+                    </div>
+                    <div class="setting-item">
+                        <label>音标类型</label>
+                        <select v-model="phoneticType" @change="onPhoneticTypeChange">
+                            <option value="ipa">IPA 国际音标 (学术标准)</option>
+                            <option value="arpabet">ARPAbet (美式音标)</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="content-section" v-if="sentences.length > 0">
+                <div class="sentence-list">
+                    <div 
+                        v-for="(sentence, index) in sentences" 
+                        :key="index"
+                        class="sentence-item"
+                        :class="{ 
+                            active: currentIndex === index, 
+                            playing: isPlaying && currentIndex === index,
+                            'show-translation': showTranslation,
+                            'show-phonetic': showPhonetic
+                        }"
+                        @click="playSentence(index)"
+                    >
+                        <span class="sentence-number">{{ index + 1 }}/{{ sentences.length }}</span>
+                        <div class="sentence-text">{{ sentence.text }}</div>
+                        <div class="sentence-phonetic" v-if="showPhonetic">
+                            <span v-if="sentence.phoneticLoading" class="loading">⏳ 加载音标中...</span>
+                            <span v-else-if="sentence.phoneticError" class="error">⚠️ {{ sentence.phoneticError }}</span>
+                            <span v-else-if="sentence.phonetic">{{ sentence.phonetic }}</span>
+                            <span v-else class="loading">点击播放以加载音标</span>
+                        </div>
+                        <div class="sentence-translation" v-if="sentence.translation">
+                            {{ sentence.translation }}
+                        </div>
+                        <div v-if="currentIndex === index && loopMode === 'single'" class="loop-indicator">
+                            🔁 循环播放中
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="content-section" v-else>
+                <div class="empty-state">
+                    <div class="empty-state-icon">📝</div>
+                    <h3>暂无内容</h3>
+                    <p>请在上方粘贴英语文本并点击"导入文本"</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="status-bar" :class="{ speaking: isPlaying, loading: isLoading }">
+            <span v-if="isLoading">⏳</span>
+            <span v-else-if="isPlaying">🔊</span>
+            <span v-else>🔇</span>
+            <span>{{ isLoading ? '加载中...' : (isPlaying ? '播放中...' : '已暂停') }}</span>
+        </div>
+        
+        <div class="playback-controls" v-if="sentences.length > 0">
+            <button class="control-btn secondary" @click="prevSentence" title="上一句">⏮</button>
+            <button class="control-btn" @click="togglePlay" :title="isPlaying ? '暂停' : '播放'">
+                {{ isPlaying ? '⏸' : '▶' }}
+            </button>
+            <button class="control-btn secondary" @click="nextSentence" title="下一句">⏭</button>
+            <button class="control-btn secondary" @click="replayCurrent" title="重播本句">🔄</button>
+            <button 
+                class="control-btn secondary" 
+                @click="toggleLoopMode" 
+                :title="loopMode === 'single' ? '取消循环' : '单句循环'"
+                :style="{ background: loopMode === 'single' ? '#667eea' : '#e9ecef', color: loopMode === 'single' ? 'white' : '#495057' }"
+            >
+                🔁
+            </button>
+        </div>
+    </div>
+
+    <!-- ResponsiveVoice TTS -->
+    <script src="https://code.responsivevoice.org/responsivevoice.js?key=blWwW8p6"></script>
+    
+    <script>
+        const { createApp, ref, computed, onMounted, onUnmounted } = Vue;
+        
+        // ResponsiveVoice 语音列表
+        const RESPONSIVE_VOICES = [
+            { value: 'UK English Female', label: '🇬🇧 英音女声 (推荐)' },
+            { value: 'UK English Male', label: '🇬🇧 英音男声' },
+            { value: 'US English Female', label: '🇺🇸 美音女声' },
+            { value: 'US English Male', label: '🇺🇸 美音男声' },
+            { value: 'Australian Female', label: '🇦🇺 澳音女声' },
+            { value: 'Australian Male', label: '🇦🇺 澳音男声' },
+        ];
+        
+        createApp({
+            setup() {
+                const inputText = ref('');
+                const sentences = ref([]);
+                const currentIndex = ref(-1);
+                const isPlaying = ref(false);
+                const isLoading = ref(false);
+                const loopMode = ref('none');
+                const showTranslation = ref(false);
+                const showPhonetic = ref(false);
+                const phoneticType = ref('ipa');
+                const responsiveVoiceReady = ref(false);
+                
+                // 语音设置
+                const ttsEngine = ref('responsive');
+                const rate = ref(0.9);
+                const pitch = ref(1);
+                const browserVoices = ref([]);
+                const responsiveVoices = ref(RESPONSIVE_VOICES);
+                const selectedVoice = ref('UK English Female');
+                
+                // 音频相关
+                let currentAudio = null;
+                let utterance = null;
+                let synth = window.speechSynthesis;
+                let responsiveVoiceCallbacks = {};
+                
+                // 引擎状态
+                const engineStatusClass = computed(() => {
+                    if (ttsEngine.value === 'responsive') {
+                        return responsiveVoiceReady.value ? 'success' : 'warning';
+                    }
+                    return browserVoices.value.length > 0 ? 'success' : 'warning';
+                });
+                
+                const engineStatusText = computed(() => {
+                    if (ttsEngine.value === 'responsive') {
+                        return responsiveVoiceReady.value 
+                            ? '✅ ResponsiveVoice 已就绪 - 提供高质量神经网络语音' 
+                            : '⏳ 正在加载 ResponsiveVoice，如长时间未就绪将自动切换到浏览器 TTS';
+                    }
+                    return browserVoices.value.length > 0 
+                        ? `✅ 浏览器 TTS 就绪 - ${browserVoices.value.length} 个语音可用` 
+                        : '⚠️ 浏览器 TTS 加载中...';
+                });
+                
+                // 示例文本
+                const exampleText = `Lesson 1 A Private Conversation
+
+Last week I went to the theatre. I had a very good seat. The play was very interesting. I did not enjoy it. A young man and a young woman were sitting behind me. They were talking loudly. I got very angry. I could not hear the actors. I turned round. I looked at the man and the woman angrily. They did not pay any attention. In the end, I could not bear it. I turned round again. 'I can't hear a word!' I said angrily.
+'It's none of your business,' the young man said rudely. 'This is a private conversation!'
+
+上星期我去看戏。我的座位很好，戏很有意思，但我却无法欣赏。一青年男子与一青年女子坐在我的身后，大声地说着话。我非常生气，因为我听不见演员在说什么。我回过头去怒视着那一男一女，他们却毫不理会。最后，我忍不住了，又一次回过头去。"我一个字也听不见了！" 我愤怒地说。
+"不关你的事，"那男的毫不客气地说，"这是私人间的谈话！"`;
+                
+                // 初始化 ResponsiveVoice
+                const initResponsiveVoice = () => {
+                    if (typeof responsiveVoice !== 'undefined') {
+                        responsiveVoiceReady.value = true;
+                        console.log('ResponsiveVoice 已加载');
+                    } else {
+                        setTimeout(() => {
+                            if (typeof responsiveVoice !== 'undefined') {
+                                responsiveVoiceReady.value = true;
+                            } else {
+                                console.warn('ResponsiveVoice 加载失败，请检查网络连接');
+                                if (ttsEngine.value === 'responsive') {
+                                    ttsEngine.value = 'browser';
+                                    loadBrowserVoices();
+                                }
+                            }
+                        }, 3000);
+                    }
+                };
+                
+                // 获取浏览器可用语音
+                const loadBrowserVoices = () => {
+                    browserVoices.value = synth.getVoices().filter(v => v.lang.startsWith('en'));
+                    if (browserVoices.value.length > 0 && ttsEngine.value === 'browser') {
+                        const preferredVoice = browserVoices.value.find(v => 
+                            v.name.includes('Google US English') || 
+                            v.name.includes('Samantha') ||
+                            v.name.includes('Daniel') ||
+                            v.name.includes('Google UK English Female') ||
+                            v.name.includes('Microsoft Zira')
+                        );
+                        selectedVoice.value = preferredVoice ? preferredVoice.name : browserVoices.value[0].name;
+                    }
+                };
+                
+                // 获取音标 - 使用 toPhonetics API
+                const fetchPhonetic = async (text) => {
+                    try {
+                        // 清理文本，移除标点
+                        const cleanText = text.replace(/[.,!?;:"'()]/g, '').trim();
+                        if (!cleanText) return null;
+                        
+                        // 使用 toPhonetics API
+                        const dialect = phoneticType.value === 'ipa' ? 'am' : 'am'; // am = American
+                        const response = await fetch(`https://tophonetics-api.ajay.app/api/transcribe?text=${encodeURIComponent(cleanText)}&dialect=${dialect}`, {
+                            method: 'GET',
+                            headers: {
+                                'Accept': 'application/json'
+                            }
+                        });
+                        
+                        if (!response.ok) {
+                            throw new Error('API 请求失败');
+                        }
+                        
+                        const data = await response.json();
+                        
+                        if (data && data.transcription) {
+                            return data.transcription;
+                        }
+                        
+                        return null;
+                    } catch (error) {
+                        console.error('获取音标失败:', error);
+                        // 备用方案：尝试使用另一个 API
+                        return await fetchPhoneticBackup(text);
+                    }
+                };
+                
+                // 备用音标获取方案
+                const fetchPhoneticBackup = async (text) => {
+                    try {
+                        const cleanText = text.replace(/[.,!?;:"'()]/g, '').trim();
+                        if (!cleanText) return null;
+                        
+                        // 使用 dictionaryapi.dev (免费的词典 API)
+                        const words = cleanText.split(/\s+/);
+                        const phonetics = [];
+                        
+                        for (const word of words.slice(0, 5)) { // 限制单词数量避免请求过多
+                            try {
+                                const response = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${word.toLowerCase()}`);
+                                if (response.ok) {
+                                    const data = await response.json();
+                                    if (data && data[0] && data[0].phonetic) {
+                                        phonetics.push(data[0].phonetic);
+                                    } else {
+                                        phonetics.push(word);
+                                    }
+                                } else {
+                                    phonetics.push(word);
+                                }
+                            } catch (e) {
+                                phonetics.push(word);
+                            }
+                        }
+                        
+                        return phonetics.length > 0 ? phonetics.join(' ') : null;
+                    } catch (error) {
+                        console.error('备用音标获取失败:', error);
+                        return null;
+                    }
+                };
+                
+                // 加载句子音标
+                const loadSentencePhonetic = async (index) => {
+                    if (index < 0 || index >= sentences.value.length) return;
+                    
+                    const sentence = sentences.value[index];
+                    if (sentence.phonetic || sentence.phoneticLoading || sentence.phoneticError) return;
+                    
+                    sentence.phoneticLoading = true;
+                    sentence.phoneticError = null;
+                    
+                    try {
+                        const phonetic = await fetchPhonetic(sentence.text);
+                        if (phonetic) {
+                            sentence.phonetic = phonetic;
+                        } else {
+                            sentence.phoneticError = '无法获取音标';
+                        }
+                    } catch (error) {
+                        sentence.phoneticError = '获取音标失败';
+                    } finally {
+                        sentence.phoneticLoading = false;
+                    }
+                };
+                
+                // 使用 ResponsiveVoice 播放
+                const playWithResponsiveVoice = (text, index) => {
+                    if (typeof responsiveVoice === 'undefined') {
+                        ttsEngine.value = 'browser';
+                        loadBrowserVoices();
+                        playWithBrowserTTS(text, index);
+                        return;
+                    }
+                    
+                    isPlaying.value = true;
+                    
+                    const options = {
+                        pitch: pitch.value,
+                        rate: rate.value,
+                        volume: 1,
+                        onstart: () => {
+                            isPlaying.value = true;
+                        },
+                        onend: () => {
+                            isPlaying.value = false;
+                            handlePlaybackEnd(index);
+                        },
+                        onerror: () => {
+                            isPlaying.value = false;
+                            console.error('ResponsiveVoice error');
+                        }
+                    };
+                    
+                    responsiveVoice.speak(text, selectedVoice.value, options);
+                };
+                
+                // 处理播放结束
+                const handlePlaybackEnd = (index) => {
+                    if (loopMode.value === 'single') {
+                        setTimeout(() => playSentence(index), 500);
+                    } else if (loopMode.value === 'all') {
+                        const next = (index + 1) % sentences.value.length;
+                        setTimeout(() => playSentence(next), 500);
+                    } else {
+                        if (index < sentences.value.length - 1) {
+                            setTimeout(() => playSentence(index + 1), 1000);
+                        }
+                    }
+                };
+                
+                // 使用浏览器 TTS 播放
+                const playWithBrowserTTS = (text, index) => {
+                    synth.cancel();
+                    
+                    utterance = new SpeechSynthesisUtterance(text);
+                    utterance.rate = rate.value;
+                    utterance.pitch = pitch.value;
+                    
+                    const voice = browserVoices.value.find(v => v.name === selectedVoice.value);
+                    if (voice) utterance.voice = voice;
+                    
+                    utterance.onstart = () => {
+                        isPlaying.value = true;
+                    };
+                    
+                    utterance.onend = () => {
+                        isPlaying.value = false;
+                        handlePlaybackEnd(index);
+                    };
+                    
+                    utterance.onerror = (event) => {
+                        console.error('Speech error:', event);
+                        isPlaying.value = false;
+                    };
+                    
+                    synth.speak(utterance);
+                };
+                
+                // 智能分割句子
+                const splitSentences = (text) => {
+                    const cleanText = text.replace(/\r\n/g, '\n').trim();
+                    const lines = cleanText.split('\n').filter(line => line.trim());
+                    
+                    const result = [];
+                    let currentEnglish = '';
+                    let currentChinese = '';
+                    
+                    lines.forEach(line => {
+                        const trimmed = line.trim();
+                        const hasChinese = /[\u4e00-\u9fa5]/.test(trimmed);
+                        
+                        if (hasChinese) {
+                            if (currentEnglish) {
+                                const engSentences = currentEnglish.match(/[^.!?]+[.!?]+/g) || [currentEnglish];
+                                engSentences.forEach((sent, idx) => {
+                                    result.push({
+                                        text: sent.trim(),
+                                        translation: idx === 0 ? trimmed : '',
+                                        phonetic: null,
+                                        phoneticLoading: false,
+                                        phoneticError: null
+                                    });
+                                });
+                                currentEnglish = '';
+                            } else {
+                                currentChinese = trimmed;
+                            }
+                        } else {
+                            if (currentChinese) {
+                                currentEnglish += ' ' + trimmed;
+                            } else {
+                                currentEnglish += ' ' + trimmed;
+                            }
+                        }
+                    });
+                    
+                    if (currentEnglish) {
+                        const engSentences = currentEnglish.match(/[^.!?]+[.!?]+/g) || [currentEnglish];
+                        engSentences.forEach(sent => {
+                            result.push({
+                                text: sent.trim(),
+                                translation: '',
+                                phonetic: null,
+                                phoneticLoading: false,
+                                phoneticError: null
+                            });
+                        });
+                    }
+                    
+                    return result.filter(s => s.text.length > 0);
+                };
+                
+                // 导入文本
+                const importText = () => {
+                    if (!inputText.value.trim()) {
+                        alert('请输入文本内容');
+                        return;
+                    }
+                    sentences.value = splitSentences(inputText.value);
+                    currentIndex.value = -1;
+                    isPlaying.value = false;
+                    localStorage.setItem('listening-text', inputText.value);
+                };
+                
+                // 清空
+                const clearText = () => {
+                    inputText.value = '';
+                    sentences.value = [];
+                    currentIndex.value = -1;
+                    isPlaying.value = false;
+                    showPhonetic.value = false;
+                    stopAudio();
+                };
+                
+                // 停止音频
+                const stopAudio = () => {
+                    if (currentAudio) {
+                        currentAudio.pause();
+                        currentAudio = null;
+                    }
+                    if (typeof responsiveVoice !== 'undefined') {
+                        responsiveVoice.cancel();
+                    }
+                    synth.cancel();
+                    isPlaying.value = false;
+                    isLoading.value = false;
+                };
+                
+                // 加载示例
+                const loadExample = () => {
+                    inputText.value = exampleText;
+                    importText();
+                };
+                
+                // 切换翻译显示
+                const toggleTranslation = () => {
+                    showTranslation.value = !showTranslation.value;
+                };
+                
+                // 切换音标显示
+                const togglePhonetic = () => {
+                    showPhonetic.value = !showPhonetic.value;
+                    // 如果开启音标显示，预加载当前可见句子的音标
+                    if (showPhonetic.value) {
+                        sentences.value.forEach((sentence, index) => {
+                            if (!sentence.phonetic && !sentence.phoneticLoading) {
+                                loadSentencePhonetic(index);
+                            }
+                        });
+                    }
+                };
+                
+                // 音标类型改变
+                const onPhoneticTypeChange = () => {
+                    // 清除已加载的音标，重新加载
+                    sentences.value.forEach(sentence => {
+                        sentence.phonetic = null;
+                        sentence.phoneticLoading = false;
+                        sentence.phoneticError = null;
+                    });
+                    // 如果当前显示音标，重新加载
+                    if (showPhonetic.value) {
+                        sentences.value.forEach((sentence, index) => {
+                            loadSentencePhonetic(index);
+                        });
+                    }
+                };
+                
+                // 播放指定句子
+                const playSentence = async (index) => {
+                    if (index < 0 || index >= sentences.value.length) return;
+                    
+                    currentIndex.value = index;
+                    const text = sentences.value[index].text;
+                    
+                    // 加载音标（如果需要）
+                    if (showPhonetic.value) {
+                        loadSentencePhonetic(index);
+                    }
+                    
+                    stopAudio();
+                    
+                    if (ttsEngine.value === 'responsive') {
+                        playWithResponsiveVoice(text, index);
+                    } else {
+                        playWithBrowserTTS(text, index);
+                    }
+                    
+                    setTimeout(() => {
+                        const el = document.querySelector('.sentence-item.active');
+                        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }, 100);
+                };
+                
+                // 播放控制
+                const togglePlay = () => {
+                    if (isPlaying.value) {
+                        if (typeof responsiveVoice !== 'undefined' && ttsEngine.value === 'responsive') {
+                            responsiveVoice.pause();
+                        } else {
+                            synth.pause();
+                        }
+                        isPlaying.value = false;
+                    } else {
+                        if (currentIndex.value === -1) {
+                            playSentence(0);
+                        } else {
+                            if (typeof responsiveVoice !== 'undefined' && ttsEngine.value === 'responsive') {
+                                responsiveVoice.resume();
+                            } else {
+                                synth.resume();
+                            }
+                            isPlaying.value = true;
+                        }
+                    }
+                };
+                
+                const nextSentence = () => {
+                    if (currentIndex.value < sentences.value.length - 1) {
+                        playSentence(currentIndex.value + 1);
+                    }
+                };
+                
+                const prevSentence = () => {
+                    if (currentIndex.value > 0) {
+                        playSentence(currentIndex.value - 1);
+                    }
+                };
+                
+                const replayCurrent = () => {
+                    if (currentIndex.value >= 0) {
+                        playSentence(currentIndex.value);
+                    }
+                };
+                
+                const toggleLoopMode = () => {
+                    loopMode.value = loopMode.value === 'single' ? 'none' : 'single';
+                };
+                
+                const updateSpeechConfig = () => {
+                    if (isPlaying.value && currentIndex.value >= 0) {
+                        playSentence(currentIndex.value);
+                    }
+                };
+                
+                const onTtsEngineChange = () => {
+                    stopAudio();
+                    if (ttsEngine.value === 'responsive') {
+                        selectedVoice.value = 'UK English Female';
+                    } else {
+                        loadBrowserVoices();
+                    }
+                };
+                
+                // 键盘快捷键
+                const handleKeydown = (e) => {
+                    if (e.target.tagName === 'TEXTAREA') return;
+                    
+                    switch(e.code) {
+                        case 'Space':
+                            e.preventDefault();
+                            togglePlay();
+                            break;
+                        case 'ArrowRight':
+                            nextSentence();
+                            break;
+                        case 'ArrowLeft':
+                            prevSentence();
+                            break;
+                        case 'KeyR':
+                            replayCurrent();
+                            break;
+                        case 'KeyL':
+                            toggleLoopMode();
+                            break;
+                        case 'KeyP':
+                            togglePhonetic();
+                            break;
+                    }
+                };
+                
+                onMounted(() => {
+                    initResponsiveVoice();
+                    loadBrowserVoices();
+                    
+                    if (speechSynthesis.onvoiceschanged !== undefined) {
+                        speechSynthesis.onvoiceschanged = loadBrowserVoices;
+                    }
+                    
+                    const saved = localStorage.getItem('listening-text');
+                    if (saved) {
+                        inputText.value = saved;
+                        importText();
+                    }
+                    
+                    window.addEventListener('keydown', handleKeydown);
+                });
+                
+                onUnmounted(() => {
+                    window.removeEventListener('keydown', handleKeydown);
+                    stopAudio();
+                });
+                
+                return {
+                    inputText,
+                    sentences,
+                    currentIndex,
+                    isPlaying,
+                    isLoading,
+                    loopMode,
+                    showTranslation,
+                    showPhonetic,
+                    phoneticType,
+                    ttsEngine,
+                    rate,
+                    pitch,
+                    browserVoices,
+                    responsiveVoices,
+                    selectedVoice,
+                    engineStatusClass,
+                    engineStatusText,
+                    importText,
+                    clearText,
+                    loadExample,
+                    toggleTranslation,
+                    togglePhonetic,
+                    playSentence,
+                    togglePlay,
+                    nextSentence,
+                    prevSentence,
+                    replayCurrent,
+                    toggleLoopMode,
+                    updateSpeechConfig,
+                    onTtsEngineChange,
+                    onPhoneticTypeChange
+                };
+            }
+        }).mount('#app');
+    </script>
+</body>
+</html>
